@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Little shop | Subid Roy Chowdhury</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+  <strong>Subid Roy Chowdhury</strong>
+  <a href="index.html">About</a>
+  <a href="projects.html" aria-current="page">Projects</a>
+  <a href="contact.html">Contact</a>
+</nav>
+<main>
+  <h1>Little shop</h1>
+  <div class="row">
+    <label>Category
+      <select id="category">
+        <option value="all">All</option><option>Electronics</option><option>Books</option><option>Home</option>
+      </select>
+    </label>
+    <label>Max price <input id="price" type="range" min="300" max="3000" step="100" value="3000"> <output id="priceText"></output></label>
+    <label>Sort by
+      <select id="sort">
+        <option value="rating">Top rated</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option>
+      </select>
+    </label>
+  </div>
+  <div id="products" class="grid"></div>
+</main>
+<script>
+
+  const products = [
+    { name: "Wireless earbuds", category: "Electronics", price: 1999, rating: 4.3 },
+    { name: "Bluetooth speaker", category: "Electronics", price: 1499, rating: 4.1 },
+    { name: "Power bank", category: "Electronics", price: 999, rating: 4.5 },
+    { name: "Mystery novel", category: "Books", price: 299, rating: 4.6 },
+    { name: "Cookbook", category: "Books", price: 549, rating: 4.0 },
+    { name: "Desk lamp", category: "Home", price: 799, rating: 4.2 },
+    { name: "Coffee mug", category: "Home", price: 249, rating: 4.7 },
+    { name: "Office chair", category: "Home", price: 2999, rating: 3.9 }
+  ];
+
+  const category = document.getElementById("category");
+  const price = document.getElementById("price");
+  const sortBy = document.getElementById("sort");
+
+  function show() {
+    const max = Number(price.value);
+    document.getElementById("priceText").textContent = "₹" + max;
+
+    const items = products.filter(p =>
+      (category.value === "all" || p.category === category.value) && p.price <= max);
+
+    items.sort(function (a, b) {
+      if (sortBy.value === "low") return a.price - b.price;
+      if (sortBy.value === "high") return b.price - a.price;
+      return b.rating - a.rating;
+    });
+
+    document.getElementById("products").innerHTML = items.map(p => `
+      <article class="card">
+        <h2>${p.name}</h2>
+        <p>${p.category}<br>₹${p.price}<br>Rated ${p.rating} out of 5</p>
+      </article>`).join("") || "<p>Nothing matches. Try a higher price.</p>";
+  }
+
+  [category, price, sortBy].forEach(el => el.addEventListener("input", show));
+  show();
+</script>
+</body>
+</html>

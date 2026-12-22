@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Skills Lab: Quiz and Live Weather</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  color-scheme: dark;
+  --bg: #000; --card: #121212; --ink: #fff4e8; --muted: #d6b08a; --line: #7a3d00;
+  --accent: #ff7a00; --on-accent: #000; --good: #ff7a00; --bad: #333;
+}
+h1, h2, h3, .temp { color: var(--accent); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Bricolage Grotesque", system-ui, sans-serif; }
+header, main { width: min(100% - 2rem, 1100px); margin: 0 auto; }
+header { padding: 1.5rem 0 1rem; }
+h1 { margin: 0 0 .5rem; font-size: 1.7rem; line-height: 1.15; }
+h2 { margin-top: 0; font-size: 1.25rem; }
+.badge { display: inline-block; border: 2px solid var(--accent); border-radius: 99px; padding: .1rem .75rem; color: var(--accent); }
+.badge::after { content: "Mobile layout"; }
+main { display: grid; gap: 1rem; padding-bottom: 2rem; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+button, input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .65rem 1rem; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.muted { color: var(--muted); }
+#options { display: grid; gap: .6rem; }
+#options button { text-align: left; }
+#options .correct { background: var(--good); color: var(--on-accent); font-weight: 700; }
+#options .wrong { background: var(--bad); text-decoration: line-through; }
+#weather-form { display: flex; flex-wrap: wrap; gap: .5rem; }
+#city { flex: 1; min-width: 0; }
+.temp { font-size: 3.5rem; font-weight: 700; margin: 0; }
+
+@media (min-width: 640px) {
+  body { font-size: 17px; }
+  h1 { font-size: 2.3rem; }
+  section { padding: 1.75rem; }
+  #options { grid-template-columns: 1fr 1fr; }
+  .badge::after { content: "Tablet layout"; }
+}
+
+@media (min-width: 1024px) {
+  body { font-size: 18px; }
+  h1 { font-size: 3rem; }
+  main { grid-template-columns: 3fr 2fr; align-items: start; }
+  .badge::after { content: "Desktop layout"; }
+}
+</style>
+</head>
+<body>
+<header>
+  <a href="projects.html" style="color:var(--accent)">Back to projects</a>
+  <h1>Web Skills Lab</h1>
+  <p>Take the quiz, check the weather, then resize your window.</p>
+  <span class="badge"></span>
+</header>
+
+<main>
+  <section aria-labelledby="quiz-title">
+    <h2 id="quiz-title">CSS and JavaScript quiz</h2>
+    <p id="progress" class="muted"></p>
+    <p id="question"></p>
+    <div id="options"></div>
+    <p id="feedback" aria-live="polite"></p>
+    <button type="button" id="next" class="primary" hidden></button>
+  </section>
+
+  <section aria-labelledby="weather-title">
+    <h2 id="weather-title">Live weather</h2>
+    <form id="weather-form">
+      <input id="city" value="London" aria-label="City name" required>
+      <button id="search" class="primary">Get weather</button>
+    </form>
+    <p id="status" class="muted" aria-live="polite"></p>
+    <div id="result" hidden>
+      <h3 id="place"></h3>
+      <p class="temp" id="temp"></p>
+      <p id="details"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const questions = [
+  { q: "Which CSS rule applies styles only at certain screen widths?", options: ["@import", "@media", "@font-face", "@keyframes"], answer: 1 },
+  { q: "Which method attaches an event handler to an element?", options: ["addEventListener()", "attachClick()", "onEvent()", "listen()"], answer: 0 },
+  { q: "What does fetch() return?", options: ["A string", "A JSON object", "A Promise", "An array"], answer: 2 },
+  { q: "Which layout system is designed for rows and columns together?", options: ["Float", "Flexbox", "Grid", "Inline-block"], answer: 2 },
+  { q: "Which keyword declares a variable that can’t be reassigned?", options: ["var", "let", "const", "static"], answer: 2 }
+];
+let index = 0;
+let score = 0;
+
+function showQuestion() {
+  const { q, options } = questions[index];
+  $("progress").textContent = `Question ${index + 1} of ${questions.length}`;
+  $("question").textContent = q;
+  $("feedback").textContent = "";
+  $("next").hidden = true;
+  $("options").replaceChildren(...options.map((text, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    button.addEventListener("click", () => checkAnswer(i));
+    return button;
+  }));
+}
+
+function checkAnswer(choice) {
+  const { options, answer } = questions[index];
+  const buttons = [...$("options").children];
+  buttons.forEach(b => b.disabled = true);
+  buttons[answer].classList.add("correct");
+  if (choice === answer) {
+    score++;
+    $("feedback").textContent = "Correct!";
+  } else {
+    buttons[choice].classList.add("wrong");
+    $("feedback").textContent = `Not quite. The answer is ${options[answer]}.`;
+  }
+  $("next").textContent = index === questions.length - 1 ? "See score" : "Next question";
+  $("next").hidden = false;
+}
+
+function showScore() {
+  $("progress").textContent = "Quiz complete";
+  $("question").textContent = `You scored ${score} out of ${questions.length}.`;
+  $("options").replaceChildren();
+  $("feedback").textContent = "";
+  $("next").textContent = "Play again";
+}
+
+$("next").addEventListener("click", () => {
+  index++;
+  if (index < questions.length) return showQuestion();
+  if (index === questions.length) return showScore();
+  index = 0;
+  score = 0;
+  showQuestion();
+});
+
+function describe(code) {
+  if (code === 0) return "Clear sky";
+  if (code <= 2) return "Partly cloudy";
+  if (code === 3) return "Overcast";
+  if (code <= 48) return "Fog";
+  if (code <= 57) return "Drizzle";
+  if (code <= 67) return "Rain";
+  if (code <= 77) return "Snow";
+  if (code <= 82) return "Rain showers";
+  if (code <= 86) return "Snow showers";
+  return "Thunderstorm";
+}
+
+async function getJSON(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`The weather service returned error ${response.status}. Try again.`);
+  return response.json();
+}
+
+async function loadWeather(city) {
+  $("status").textContent = "Loading…";
+  $("result").hidden = true;
+  $("search").disabled = true;
+  try {
+    // First turn the city name into coordinates
+    const geo = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?count=1&name=${encodeURIComponent(city)}`);
+    if (!geo.results) throw new Error("City not found. Check the spelling and try again.");
+    const { latitude, longitude, name, country } = geo.results[0];
+
+    // Then request the current weather there
+    const { current } = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code`);
+
+    $("place").textContent = [name, country].filter(Boolean).join(", ");
+    $("temp").textContent = `${Math.round(current.temperature_2m)}°C`;
+    $("details").textContent = `${describe(current.weather_code)}. Humidity ${current.relative_humidity_2m}%, wind ${current.wind_speed_10m} km/h.`;
+    $("result").hidden = false;
+    $("status").textContent = "";
+  } catch (error) {
+    $("status").textContent = error instanceof TypeError
+      ? "Couldn’t reach the weather service. Check your connection, or open this file directly in your browser."
+      : error.message;
+  } finally {
+    $("search").disabled = false;
+  }
+}
+
+$("weather-form").addEventListener("submit", event => {
+  event.preventDefault();
+  loadWeather($("city").value.trim());
+});
+
+showQuestion();
+loadWeather($("city").value);
+</script>
+</body>
+</html>
